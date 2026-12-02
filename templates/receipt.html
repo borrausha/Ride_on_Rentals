@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+
+{% block title %}Receipt #{{ booking.id }} | Ride On Rentals{% endblock %}
+
+{% block head_extra %}
+<style>
+    @media print {
+        .navbar, .footer, .chatbot-root, .flash-container, .no-print { display: none !important; }
+        body { background: #fff !important; }
+        .receipt-wrapper { box-shadow: none !important; border: none !important; }
+    }
+    .receipt-wrapper {
+        max-width: 740px;
+        margin: 40px auto;
+        background: #fff;
+        border-radius: 14px;
+        box-shadow: 0 4px 32px rgba(0,0,0,0.10);
+        overflow: hidden;
+    }
+    .receipt-header {
+        background: linear-gradient(135deg, #1e40af 0%, #2563eb 100%);
+        color: #fff;
+        padding: 36px 40px 28px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 20px;
+    }
+    .receipt-brand { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.5px; }
+    .receipt-brand span { color: #93c5fd; }
+    .receipt-brand small { display: block; font-size: 0.75rem; font-weight: 400; opacity: 0.85; margin-top: 2px; }
+    .receipt-meta { text-align: right; font-size: 0.88rem; opacity: 0.9; }
+    .receipt-meta strong { font-size: 1.1rem; display: block; margin-bottom: 4px; }
+
+    .receipt-status-bar {
+        padding: 12px 40px;
+        font-size: 0.88rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .receipt-status-bar.status-confirmed  { background: #dcfce7; color: #166534; }
+    .receipt-status-bar.status-pending    { background: #fef9c3; color: #854d0e; }
+    .receipt-status-bar.status-completed  { background: #dbeafe; color: #1e3a8a; }
+    .receipt-status-bar.status-cancelled  { background: #fee2e2; color: #991b1b; }
+
+    .receipt-body { padding: 32px 40px; }
+    .receipt-section { margin-bottom: 28px; }
+    .receipt-section h3 {
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #64748b;
+        border-bottom: 1px solid #e2e8f0;
+        padding-bottom: 8px;
+        margin-bottom: 16px;
+    }
+    .info-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px 24px;
+    }
+    .info-item label {
+        display: block;
+        font-size: 0.75rem;
+        color: #64748b;
+        margin-bottom: 2px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+    .info-item p {
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: #1e293b;
+        margin: 0;
+    }
+
+    .cost-table { width: 100%; border-collapse: collapse; }
+    .cost-table td { padding: 10px 0; font-size: 0.95rem; border-bottom: 1px solid #f1f5f9; }
+    .cost-table td:last-child { text-align: right; font-weight: 600; }
+    .cost-table .subtotal-row td { color: #64748b; }
+    .cost-table .gst-row td { color: #64748b; }
+    .cost-table .fee-row td { color: #64748b; }
+    .cost-table .total-row td {
+        border-top: 2px solid #2563eb;
+        border-bottom: none;
+        padding-top: 14px;
+        font-size: 1.1rem;
+        font-weight: 800;
+        color: #1e40af;
+    }
+
+    .receipt-footer-note {
+        margin-top: 24px;
+        padding: 14px 20px;
+        background: #f8fafc;
+        border-radius: 8px;
+        font-size: 0.82rem;
+        color: #64748b;
+        line-height: 1.6;
+    }
+    .print-btn-row {
+        display: flex;
+        gap: 12px;
+        margin: 28px 40px 36px;
+        flex-wrap: wrap;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="receipt-wrapper" style="margin-top: 32px;">
+
+    <!-- Invoice Header -->
+    <div class="receipt-header">
+        <div>
+            <div class="receipt-brand">
+                R Ride On <span>Rentals</span>
+                <small>142 MG Road, Indiranagar, Bengaluru 560038 | support@rideonrentals.in</small>
+            </div>
+            <div style="margin-top: 14px; font-size: 0.82rem; opacity: 0.8;">
+                GSTIN: 29AAACR1234Q1Z5 &bull; CIN: U74999KA2024PLC145678
+            </div>
+        </div>
+        <div class="receipt-meta">
+            <strong>TAX INVOICE</strong>
+            Booking #{{ booking.id }}<br>
+            Date: {{ booking.created_at.strftime('%d %b %Y') if booking.created_at else '—' }}<br>
+            Ref: ROR-{{ "%05d" % booking.id }}
+        </div>
+    </div>
+
+    <!-- Status Bar -->
+    <div class="receipt-status-bar status-{{ booking.status|lower }}">
+        {% if booking.status == 'Confirmed' %}✅
+        {% elif booking.status == 'Pending' %}⏳
+        {% elif booking.status == 'Completed' %}🏁
+        {% else %}❌
+        {% endif %}
+        Booking Status: <strong>{{ booking.status }}</strong>
+    </div>
+
+    <div class="receipt-body">
+
+        <!-- Customer & Vehicle Info -->
+        <div class="receipt-section">
+            <h3>Customer &amp; Vehicle Details</h3>
+            <div class="info-grid">
+                <div class="info-item">
+                    <label>Customer Name</label>
+                    <p>{{ booking.customer_name }}</p>
+                </div>
+                <div class="info-item">
+                    <label>Email Address</label>
+                    <p>{{ booking.customer_email }}</p>
+                </div>
+                <div class="info-item">
+                    <label>Phone Number</label>
+                    <p>{{ booking.customer_phone }}</p>
+                </div>
+                <div class="info-item">
+                    <label>Vehicle</label>
+                    <p>{{ booking.vehicle_name }} ({{ booking.vehicle_type }})</p>
+                </div>
+                <div class="info-item">
+                    <label>Brand &amp; Model</label>
+                    <p>{{ booking.vehicle_brand }} {{ booking.vehicle_model }}</p>
+                </div>
+                <div class="info-item">
+                    <label>Registration Number</label>
+                    <p>{{ booking.registration_number }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Rental Period -->
+        <div class="receipt-section">
+            <h3>Rental Period &amp; Locations</h3>
+            <div class="info-grid">
+                <div class="info-item">
+                    <label>Pickup Date</label>
+                    <p>{{ booking.pickup_date }}</p>
+                </div>
+                <div class="info-item">
+                    <label>Return Date</label>
+                    <p>{{ booking.return_date }}</p>
+                </div>
+                <div class="info-item">
+                    <label>Total Duration</label>
+                    <p>{{ booking.total_days }} day{% if booking.total_days != 1 %}s{% endif %}</p>
+                </div>
+                <div class="info-item">
+                    <label>Daily Rate</label>
+                    <p>{{ booking.price_per_day | inr }} / day</p>
+                </div>
+                <div class="info-item">
+                    <label>Pickup Location</label>
+                    <p>{{ booking.pickup_location }}</p>
+                </div>
+                <div class="info-item">
+                    <label>Drop-off Location</label>
+                    <p>{{ booking.dropoff_location or booking.pickup_location }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cost Breakdown -->
+        <div class="receipt-section">
+            <h3>Billing Summary (₹ INR)</h3>
+            <table class="cost-table">
+                <tr class="subtotal-row">
+                    <td>Base Rental ({{ booking.total_days }} day{% if booking.total_days != 1 %}s{% endif %} × {{ booking.price_per_day | inr }})</td>
+                    <td>{{ base_val | inr_exact }}</td>
+                </tr>
+                <tr class="gst-row">
+                    <td>GST @ {{ gst_percent }}% (Goods &amp; Services Tax)</td>
+                    <td>{{ gst_val | inr_exact }}</td>
+                </tr>
+                <tr class="fee-row">
+                    <td>Platform &amp; 24×7 Roadside Assistance Fee</td>
+                    <td>{{ fee_val | inr_exact }}</td>
+                </tr>
+                <tr class="total-row">
+                    <td>Total Amount Payable</td>
+                    <td>{{ booking.total_price | inr_exact }}</td>
+                </tr>
+            </table>
+
+            {% if booking.notes %}
+            <div style="margin-top: 16px; padding: 12px 16px; background: #f8fafc; border-left: 3px solid #2563eb; border-radius: 0 6px 6px 0; font-size: 0.88rem;">
+                <strong>Special Requests:</strong> {{ booking.notes }}
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Legal / Terms Note -->
+        <div class="receipt-footer-note">
+            <strong>Terms:</strong> This is a computer-generated tax invoice. Subject to Bengaluru jurisdiction.
+            All prices in Indian Rupees (₹ INR). GST included as per applicable rates.
+            Cancellation policy: Free cancellation up to 24 hours before pickup.
+            Present original Driving Licence + Government ID (Aadhaar / Passport) at vehicle pickup.
+            <br><strong>Support:</strong> +91 80 4568 9200 &bull; support@rideonrentals.in &bull; Mon–Sun 6 AM – 11 PM IST
+        </div>
+    </div><!-- /receipt-body -->
+</div><!-- /receipt-wrapper -->
+
+<!-- Print & Back buttons (hidden when printing) -->
+<div class="print-btn-row no-print container" style="max-width: 740px; margin: 0 auto 40px; padding: 0 20px;">
+    <button onclick="window.print()" class="btn btn-primary">🖨️ Print / Save PDF</button>
+    <a href="{{ url_for('my_bookings') }}" class="btn btn-outline">← Back to My Bookings</a>
+    {% if session.get('role') == 'admin' %}
+    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline">← Admin Dashboard</a>
+    {% endif %}
+</div>
+{% endblock %}

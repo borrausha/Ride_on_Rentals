@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}{% if is_admin_login %}Admin Login{% else %}Login{% endif %} | Ride On Rentals{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+    <div class="container">
+        <div class="auth-card">
+            <div class="auth-header">
+                {% if is_admin_login %}
+                    <span class="section-tag">Admin Portal</span>
+                    <h1>Admin Sign In</h1>
+                    <p>Sign in with an administrator account to manage vehicles and bookings.</p>
+                {% else %}
+                    <h1>Welcome Back</h1>
+                    <p>Sign in to manage your reservations and book new rides.</p>
+                {% endif %}
+            </div>
+
+            <form action="{{ url_for('admin_login') if is_admin_login else url_for('login') }}" method="post" class="auth-form">
+                <input type="hidden" name="next" value="{{ next_url }}">
+
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email" name="email" class="form-control" placeholder="you@example.com" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" class="form-control" placeholder="Enter your password" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block btn-lg">
+                    {% if is_admin_login %}Login to Admin Dashboard{% else %}Login{% endif %}
+                </button>
+            </form>
+
+            <div class="demo-box">
+                <strong>Starter Accounts:</strong><br>
+                Customer: <code>customer@rideonrentals.com</code> / <code>Customer@123</code><br>
+                Admin: <code>admin@rideonrentals.com</code> / <code>Admin@123</code>
+            </div>
+
+            <p style="text-align: center; margin-top: 18px; font-size: 0.92rem; color: var(--slate-600);">
+                {% if is_admin_login %}
+                    Looking for customer login? <a href="{{ url_for('login') }}" style="color: var(--blue-primary); font-weight: 600;">Customer Login</a>
+                {% else %}
+                    New to Ride On Rentals? <a href="{{ url_for('register') }}" style="color: var(--blue-primary); font-weight: 600;">Register now</a>
+                {% endif %}
+            </p>
+        </div>
+    </div>
+</section>
+{% endblock %}

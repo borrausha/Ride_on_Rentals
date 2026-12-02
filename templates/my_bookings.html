@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}My Bookings | Ride On Rentals{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+    <div class="container">
+        <h1>My Bookings</h1>
+        <p>Track your upcoming rides, rental dates, prices, and reservation statuses. Download receipts anytime.</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        {% if bookings_list %}
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Booking ID</th>
+                        <th>Vehicle</th>
+                        <th>Pickup &amp; Return Dates</th>
+                        <th>Location</th>
+                        <th>Duration</th>
+                        <th>Total (₹ INR)</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for booking in bookings_list %}
+                    <tr>
+                        <td><strong>#{{ booking.id }}</strong></td>
+                        <td>
+                            <a href="{{ url_for('vehicle_details', vehicle_id=booking.vehicle_id) }}" style="color: var(--blue-primary); font-weight: 700;">
+                                {{ booking.vehicle_name }}
+                            </a><br>
+                            <small style="color: var(--slate-600);">{{ booking.vehicle_type }} &bull; {{ booking.vehicle_model }}</small>
+                        </td>
+                        <td>
+                            <strong>{{ booking.pickup_date }}</strong> to <strong>{{ booking.return_date }}</strong>
+                        </td>
+                        <td>{{ booking.pickup_location }}</td>
+                        <td>{{ booking.total_days }} day{% if booking.total_days != 1 %}s{% endif %}</td>
+                        <td>
+                            <strong>{{ booking.total_price | inr }}</strong><br>
+                            <small style="color: var(--slate-600);">incl. 18% GST</small>
+                        </td>
+                        <td>
+                            <span class="status-pill status-{{ booking.status|lower }}">{{ booking.status }}</span>
+                        </td>
+                        <td>
+                            <div style="display: flex; flex-direction: column; gap: 6px;">
+                                <!-- Receipt button always visible -->
+                                <a href="{{ url_for('booking_receipt', booking_id=booking.id) }}"
+                                   class="btn btn-outline btn-sm" style="font-size: 0.8rem;">
+                                    🧾 Receipt
+                                </a>
+                                {% if booking.status in ['Pending', 'Confirmed'] %}
+                                <form action="{{ url_for('cancel_my_booking', booking_id=booking.id) }}" method="post"
+                                      onsubmit="return confirm('Cancel booking #{{ booking.id }}? This cannot be undone.');">
+                                    <button type="submit" class="btn btn-outline btn-sm" style="font-size: 0.8rem; color: #dc2626; border-color: #dc2626; width: 100%;">
+                                        ✕ Cancel
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Summary Stats -->
+        <div class="stats-grid" style="margin-top: 32px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));">
+            <div class="stat-card">
+                <span>Total Bookings</span>
+                <strong>{{ bookings_list | length }}</strong>
+            </div>
+            <div class="stat-card">
+                <span>Active Bookings</span>
+                <strong>{{ bookings_list | selectattr('status', 'in', ['Pending', 'Confirmed']) | list | length }}</strong>
+            </div>
+            <div class="stat-card">
+                <span>Completed Rides</span>
+                <strong>{{ bookings_list | selectattr('status', 'equalto', 'Completed') | list | length }}</strong>
+            </div>
+            <div class="stat-card">
+                <span>Total Spent (₹)</span>
+                <strong>₹{{ (bookings_list | selectattr('status', 'in', ['Confirmed', 'Completed']) | map(attribute='total_price') | list | sum) | int | string }}</strong>
+            </div>
+        </div>
+
+        {% else %}
+        <div class="content-card" style="text-align: center; padding: 48px 24px;">
+            <div style="font-size: 3rem; margin-bottom: 16px;">🚗</div>
+            <h2 style="margin-bottom: 8px;">No Bookings Yet</h2>
+            <p style="color: var(--slate-600); margin-bottom: 20px;">
+                You haven't booked any cars or bikes yet. Explore our fleet to reserve your first ride.
+            </p>
+            <a href="{{ url_for('vehicles') }}" class="btn btn-primary">Browse Vehicles &rarr;</a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

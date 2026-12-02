@@ -1,0 +1,312 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard | Ride On Rentals{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+    <div class="container">
+        <span class="section-tag" style="color: #93c5fd;">Management Console</span>
+        <h1>Admin Dashboard</h1>
+        <p>Manage fleet vehicles, monitor bookings, review customers, and check incoming messages.</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <!-- Summary Metrics -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span>Total Vehicles</span>
+                <strong>{{ stats.total_vehicles }}</strong>
+            </div>
+            <div class="stat-card">
+                <span>Total Bookings</span>
+                <strong>{{ stats.total_bookings }}</strong>
+            </div>
+            <div class="stat-card">
+                <span>Registered Customers</span>
+                <strong>{{ stats.total_customers }}</strong>
+            </div>
+            <div class="stat-card">
+                <span>Active &amp; Completed Revenue</span>
+                <strong>₹{{ "{:,.0f}".format(stats.total_revenue) }}</strong>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="admin-tabs">
+            <button type="button" class="tab-btn active" data-tab="tab-vehicles">Manage Vehicles ({{ vehicles|length }})</button>
+            <button type="button" class="tab-btn" data-tab="tab-bookings">Bookings ({{ bookings|length }})</button>
+            <button type="button" class="tab-btn" data-tab="tab-customers">Customers ({{ customers|length }})</button>
+            <button type="button" class="tab-btn" data-tab="tab-messages">Contact Messages ({{ messages|length }})</button>
+        </div>
+
+        <!-- Tab 1: Vehicles -->
+        <div id="tab-vehicles" class="tab-panel active">
+            <div class="content-card" style="margin-bottom: 28px;">
+                <h2 id="vehicleFormTitle" style="margin-bottom: 16px;">Add New Vehicle</h2>
+                <form action="{{ url_for('admin_add_vehicle') }}" method="post" id="vehicleForm">
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label for="v_name">Vehicle Name</label>
+                            <input type="text" id="v_name" name="name" class="form-control" placeholder="e.g. Apex Executive Sedan" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="v_brand">Brand</label>
+                            <input type="text" id="v_brand" name="brand" class="form-control" placeholder="e.g. Toyota" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="v_model">Model</label>
+                            <input type="text" id="v_model" name="model" class="form-control" placeholder="e.g. Camry Hybrid 2025" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="v_type">Vehicle Type</label>
+                            <select id="v_type" name="vehicle_type" class="form-control" required>
+                                <option value="Car">Car</option>
+                                <option value="Bike">Bike</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="v_category">Category</label>
+                            <input type="text" id="v_category" name="category" class="form-control" placeholder="Sedan, SUV, Cruiser, Sport..." required>
+                        </div>
+                        <div class="form-group">
+                            <label for="v_price">Price Per Day (₹ INR)</label>
+                            <input type="number" step="1" min="1" id="v_price" name="price_per_day" class="form-control" placeholder="3200" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="v_fuel">Fuel Type</label>
+                            <input type="text" id="v_fuel" name="fuel_type" class="form-control" placeholder="Petrol, Hybrid, Electric" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="v_transmission">Transmission</label>
+                            <select id="v_transmission" name="transmission" class="form-control" required>
+                                <option value="Automatic">Automatic</option>
+                                <option value="Manual">Manual</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="v_seats">Seats</label>
+                            <input type="number" min="1" max="12" id="v_seats" name="seats" class="form-control" value="4" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="v_mileage">Mileage / Range</label>
+                            <input type="text" id="v_mileage" name="mileage" class="form-control" placeholder="20 km/l" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="v_year">Year</label>
+                            <input type="number" min="2010" max="2030" id="v_year" name="year" class="form-control" value="2025" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="v_reg">Registration Number</label>
+                            <input type="text" id="v_reg" name="registration_number" class="form-control" placeholder="ROR-CAR-105" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="v_image">Image URL</label>
+                            <input type="text" id="v_image" name="image_url" class="form-control" value="/static/images/car-sedan.jpg" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="v_status">Availability Status</label>
+                            <select id="v_status" name="availability_status" class="form-control" required>
+                                <option value="Available">Available</option>
+                                <option value="Booked">Booked</option>
+                                <option value="Maintenance">Maintenance</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-top: 14px;">
+                        <label for="v_description">Description</label>
+                        <textarea id="v_description" name="description" class="form-control" placeholder="Key highlights and features..." required></textarea>
+                    </div>
+
+                    <label style="display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; font-weight: 600; cursor: pointer;">
+                        <input type="checkbox" id="v_featured" name="featured" value="1"> Show in Featured Section
+                    </label>
+
+                    <div class="form-grid-2" style="margin-top: 14px;">
+                        <div class="form-group">
+                            <label for="v_hub_city">Hub City</label>
+                            <select id="v_hub_city" name="hub_city" class="form-control">
+                                <option value="Bengaluru">Bengaluru</option>
+                                <option value="Mumbai">Mumbai</option>
+                                <option value="New Delhi">New Delhi</option>
+                                <option value="Pune">Pune</option>
+                                <option value="Hyderabad">Hyderabad</option>
+                                <option value="Chennai">Chennai</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="v_hub_address">Hub Address</label>
+                            <input type="text" id="v_hub_address" name="hub_address" class="form-control" placeholder="e.g. MG Road Central Hub, Bengaluru">
+                        </div>
+                    </div>
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label for="v_latitude">Latitude (GPS)</label>
+                            <input type="number" step="0.0000001" id="v_latitude" name="latitude" class="form-control" placeholder="12.9716">
+                        </div>
+                        <div class="form-group">
+                            <label for="v_longitude">Longitude (GPS)</label>
+                            <input type="number" step="0.0000001" id="v_longitude" name="longitude" class="form-control" placeholder="77.5946">
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 10px; margin-top: 18px;">
+                        <button type="submit" id="vehicleSubmitBtn" class="btn btn-primary">Add Vehicle</button>
+                        <button type="button" id="cancelEditBtn" class="btn btn-outline" style="display: none;" onclick="resetVehicleForm()">Cancel Edit</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Vehicle</th>
+                            <th>Type</th>
+                            <th>Rate/Day</th>
+                            <th>Plate</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for v in vehicles %}
+                        <tr>
+                            <td>#{{ v.id }}</td>
+                            <td>
+                                <strong>{{ v.name }}</strong><br>
+                                <small style="color: var(--slate-600);">{{ v.brand }} {{ v.model }} ({{ v.year }})</small>
+                            </td>
+                            <td>{{ v.vehicle_type }} ({{ v.category }})</td>
+                            <td><strong>₹{{ "{:,.0f}".format(v.price_per_day) }}</strong></td>
+                            <td>{{ v.registration_number }}</td>
+                            <td><span class="status-pill status-{{ v.availability_status|lower }}">{{ v.availability_status }}</span></td>
+                            <td>
+                                <div style="display: flex; gap: 8px;">
+                                    <button type="button" class="btn btn-outline btn-sm" onclick='populateEditVehicle({{ v|tojson }})'>Edit</button>
+                                    <form action="{{ url_for('admin_delete_vehicle', vehicle_id=v.id) }}" method="post" onsubmit="return confirm('Delete {{ v.name }}? This will also remove linked bookings.');">
+                                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab 2: Bookings -->
+        <div id="tab-bookings" class="tab-panel">
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Customer</th>
+                            <th>Vehicle</th>
+                            <th>Dates</th>
+                            <th>Total</th>
+                            <th>Status</th>
+                            <th>Update Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for b in bookings %}
+                        <tr>
+                            <td>#{{ b.id }}</td>
+                            <td>
+                                <strong>{{ b.customer_name }}</strong><br>
+                                <small>{{ b.customer_email }} &bull; {{ b.customer_phone }}</small>
+                            </td>
+                            <td>
+                                <strong>{{ b.vehicle_name }}</strong><br>
+                                <small>{{ b.pickup_location }}</small>
+                            </td>
+                            <td>{{ b.pickup_date }} &rarr; {{ b.return_date }} ({{ b.total_days }}d)</td>
+                            <td><strong>₹{{ "{:,.0f}".format(b.total_price) }}</strong></td>
+                            <td><span class="status-pill status-{{ b.status|lower }}">{{ b.status }}</span></td>
+                            <td>
+                                <form action="{{ url_for('admin_update_booking_status', booking_id=b.id) }}" method="post" style="display: flex; gap: 6px; align-items: center;">
+                                    <select name="status" class="form-control" style="padding: 6px 10px; min-width: 125px;">
+                                        <option value="Pending" {% if b.status == 'Pending' %}selected{% endif %}>Pending</option>
+                                        <option value="Confirmed" {% if b.status == 'Confirmed' %}selected{% endif %}>Confirmed</option>
+                                        <option value="Completed" {% if b.status == 'Completed' %}selected{% endif %}>Completed</option>
+                                        <option value="Cancelled" {% if b.status == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+                                    </select>
+                                    <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab 3: Customers -->
+        <div id="tab-customers" class="tab-panel">
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Full Name</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Total Bookings</th>
+                            <th>Joined</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in customers %}
+                        <tr>
+                            <td>#{{ c.id }}</td>
+                            <td><strong>{{ c.full_name }}</strong></td>
+                            <td>{{ c.email }}</td>
+                            <td>{{ c.phone }}</td>
+                            <td>{{ c.booking_count }}</td>
+                            <td>{{ c.created_at }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab 4: Contact Messages -->
+        <div id="tab-messages" class="tab-panel">
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Sender</th>
+                            <th>Subject</th>
+                            <th>Message</th>
+                            <th>Received</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for msg in messages %}
+                        <tr>
+                            <td>#{{ msg.id }}</td>
+                            <td>
+                                <strong>{{ msg.name }}</strong><br>
+                                <small>{{ msg.email }}{% if msg.phone %} &bull; {{ msg.phone }}{% endif %}</small>
+                            </td>
+                            <td><strong>{{ msg.subject }}</strong></td>
+                            <td>{{ msg.message }}</td>
+                            <td>{{ msg.created_at }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

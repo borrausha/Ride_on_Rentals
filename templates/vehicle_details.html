@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}{{ vehicle.name }} | Ride On Rentals{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+    <div class="container">
+        <a href="{{ url_for('vehicles') }}" style="color: #93c5fd; font-size: 0.9rem; display: inline-block; margin-bottom: 8px;">&larr; Back to Vehicles</a>
+        <h1>{{ vehicle.name }}</h1>
+        <p>{{ vehicle.brand }} &bull; {{ vehicle.model }} ({{ vehicle.year }}) &bull; {{ vehicle.hub_city }}</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="details-grid">
+            <div>
+                <div class="details-image-card">
+                    <img src="{{ vehicle.image_url }}" alt="{{ vehicle.name }}">
+                </div>
+
+                <div class="content-card" style="margin-top: 24px;">
+                    <h3 style="margin-bottom: 8px;">Current Hub &amp; GPS Location</h3>
+                    <p style="font-size: 0.9rem; color: var(--slate-600); margin-bottom: 12px;">
+                        {{ vehicle.hub_address }} ({{ vehicle.latitude }}, {{ vehicle.longitude }})
+                    </p>
+                    <div id="vehicleDetailMap" class="map-box" style="height: 250px;"
+                         data-lat="{{ vehicle.latitude }}"
+                         data-lng="{{ vehicle.longitude }}"
+                         data-name="{{ vehicle.name }}"
+                         data-hub="{{ vehicle.hub_address }}"></div>
+                </div>
+
+                {% if upcoming_bookings %}
+                <div class="content-card" style="margin-top: 24px;">
+                    <h3 style="margin-bottom: 10px;">Reserved Dates</h3>
+                    <p style="font-size: 0.9rem; color: var(--slate-600); margin-bottom: 12px;">
+                        The following date ranges are already reserved to prevent overlapping bookings:
+                    </p>
+                    <ul style="list-style: none; display: flex; flex-direction: column; gap: 8px;">
+                        {% for item in upcoming_bookings %}
+                            <li style="padding: 8px 12px; background: var(--bg-light); border-radius: 6px; border: 1px solid var(--border); font-size: 0.9rem;">
+                                <strong>{{ item.pickup_date }}</strong> to <strong>{{ item.return_date }}</strong>
+                                <span class="status-pill status-{{ item.status|lower }}" style="margin-left: 8px;">{{ item.status }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="details-panel">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px;">
+                    <span class="badge-type" style="position: static;">{{ vehicle.vehicle_type }} &bull; {{ vehicle.category }}</span>
+                    <span class="status-pill status-{{ vehicle.availability_status|lower }}">{{ vehicle.availability_status }}</span>
+                </div>
+
+                <div class="price-tag" style="font-size: 2rem; margin-bottom: 6px;">
+                    {{ vehicle.price_per_day|inr_exact }} <small>/ day</small>
+                </div>
+                <p style="font-size: 0.85rem; color: var(--slate-600); margin-bottom: 14px;">
+                    + {{ gst_percent }}% GST &amp; {{ service_fee_inr|inr }} roadside assistance fee at checkout
+                </p>
+
+                <p style="color: var(--slate-600);">{{ vehicle.description }}</p>
+
+                <div class="specs-table">
+                    <div class="spec-box">
+                        <span>Brand</span>
+                        <strong>{{ vehicle.brand }}</strong>
+                    </div>
+                    <div class="spec-box">
+                        <span>Model &amp; Year</span>
+                        <strong>{{ vehicle.model }} ({{ vehicle.year }})</strong>
+                    </div>
+                    <div class="spec-box">
+                        <span>Fuel Type</span>
+                        <strong>{{ vehicle.fuel_type }}</strong>
+                    </div>
+                    <div class="spec-box">
+                        <span>Transmission</span>
+                        <strong>{{ vehicle.transmission }}</strong>
+                    </div>
+                    <div class="spec-box">
+                        <span>Seating Capacity</span>
+                        <strong>{{ vehicle.seats }} Persons</strong>
+                    </div>
+                    <div class="spec-box">
+                        <span>Mileage / Range</span>
+                        <strong>{{ vehicle.mileage }}</strong>
+                    </div>
+                    <div class="spec-box">
+                        <span>Plate Number</span>
+                        <strong>{{ vehicle.registration_number }}</strong>
+                    </div>
+                    <div class="spec-box">
+                        <span>Hub City</span>
+                        <strong>{{ vehicle.hub_city }}</strong>
+                    </div>
+                </div>
+
+                {% if vehicle.availability_status == 'Maintenance' %}
+                    <button type="button" class="btn btn-outline btn-block btn-lg" disabled>Currently Under Maintenance</button>
+                {% else %}
+                    <a href="{{ url_for('book_vehicle', vehicle_id=vehicle.id) }}" class="btn btn-primary btn-block btn-lg">Book Now</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts_extra %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+{% endblock %}

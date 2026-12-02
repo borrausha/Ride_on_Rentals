@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+
+{% block title %}Book {{ vehicle.name }} | Ride On Rentals{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+    <div class="container">
+        <a href="{{ url_for('vehicle_details', vehicle_id=vehicle.id) }}" style="color: #93c5fd; font-size: 0.9rem; display: inline-block; margin-bottom: 8px;">&larr; Back to Vehicle Details</a>
+        <h1>Complete Your Booking</h1>
+        <p>Reserve {{ vehicle.name }} ({{ vehicle.model }}) — instant ₹ INR + 18% GST cost calculation.</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="booking-layout">
+
+            <!-- Left: Booking Form -->
+            <div class="booking-card">
+                <h2 style="margin-bottom: 18px;">Rental &amp; Customer Details</h2>
+
+                <form action="{{ url_for('book_vehicle', vehicle_id=vehicle.id) }}" method="post" id="bookingForm">
+
+                    <!-- Dates -->
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label for="pickup_date">Pickup Date</label>
+                            <input type="date" id="pickup_date" name="pickup_date" class="form-control"
+                                   value="{{ form_data.get('pickup_date', '') }}"
+                                   min="{{ now_date }}" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="return_date">Return Date</label>
+                            <input type="date" id="return_date" name="return_date" class="form-control"
+                                   value="{{ form_data.get('return_date', '') }}"
+                                   min="{{ now_date }}" required>
+                        </div>
+                    </div>
+                    <span class="field-error" id="booking_date_error" style="display: block; margin-bottom: 14px;"></span>
+
+                    <!-- Customer Info -->
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label for="customer_name">Full Name</label>
+                            <input type="text" id="customer_name" name="customer_name" class="form-control"
+                                   value="{{ form_data.get('customer_name', current_user.full_name) }}" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="customer_phone">Phone Number</label>
+                            <input type="tel" id="customer_phone" name="customer_phone" class="form-control"
+                                   value="{{ form_data.get('customer_phone', current_user.phone) }}"
+                                   placeholder="+91 98XXX XXXXX" required>
+                        </div>
+                    </div>
+
+                    <div class="form-grid-2" style="margin-top: 14px;">
+                        <div class="form-group">
+                            <label for="customer_email">Email Address</label>
+                            <input type="email" id="customer_email" name="customer_email" class="form-control"
+                                   value="{{ form_data.get('customer_email', current_user.email) }}" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="pickup_location">Pickup Hub / Location</label>
+                            <select id="pickup_location" name="pickup_location" class="form-control" required>
+                                <option value="">— Select Pickup Hub —</option>
+                                {% for hub in indian_hubs %}
+                                <option value="{{ hub.name }}"
+                                    data-lat="{{ hub.lat }}" data-lng="{{ hub.lng }}"
+                                    {% if form_data.get('pickup_location') == hub.name %}selected
+                                    {% elif loop.first and not form_data.get('pickup_location') and vehicle.hub_address == hub.name %}selected
+                                    {% endif %}>
+                                    {{ hub.city }} — {{ hub.name }}
+                                </option>
+                                {% endfor %}
+                                <option value="{{ vehicle.hub_address }}"
+                                    {% if form_data.get('pickup_location') == vehicle.hub_address %}selected{% endif %}>
+                                    {{ vehicle.hub_city }} — {{ vehicle.hub_address }} (Vehicle Hub)
+                                </option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Hidden GPS fields (auto-filled from hub selection) -->
+                    <input type="hidden" id="pickup_lat" name="pickup_lat" value="{{ form_data.get('pickup_lat', vehicle.latitude) }}">
+                    <input type="hidden" id="pickup_lng" name="pickup_lng" value="{{ form_data.get('pickup_lng', vehicle.longitude) }}">
+                    <input type="hidden" name="dropoff_location" value="{{ form_data.get('dropoff_location', '') }}">
+                    <input type="hidden" name="dropoff_lat" value="">
+                    <input type="hidden" name="dropoff_lng" value="">
+                    <input type="hidden" name="estimated_distance_km" value="">
+                    <input type="hidden" name="estimated_duration_min" value="">
+                    <input type="hidden" name="gps_tracking_enabled" value="0">
+
+                    <!-- Notes -->
+                    <div class="form-group" style="margin-top: 14px;">
+                        <label for="notes">Special Requests (Optional)</label>
+                        <textarea id="notes" name="notes" class="form-control"
+                                  placeholder="Helmet size, child seat, pickup time preferences, or any notes...">{{ form_data.get('notes', '') }}</textarea>
+                    </div>
+
+                    <!-- Price Summary Box -->
+                    <div class="price-summary-box">
+                        <div class="summary-row">
+                            <span>Daily Rental Rate</span>
+                            <strong id="dailyRateValue" data-rate="{{ vehicle.price_per_day }}">{{ vehicle.price_per_day | inr }}</strong>
+                        </div>
+                        <div class="summary-row">
+                            <span>Rental Duration</span>
+                            <strong id="summaryDays">0 days</strong>
+                        </div>
+                        <div class="summary-row">
+                            <span>Base Amount</span>
+                            <strong id="summaryBase">₹0</strong>
+                        </div>
+                        <div class="summary-row">
+                            <span>GST @ {{ gst_percent }}%</span>
+                            <strong id="summaryGST">₹0</strong>
+                        </div>
+                        <div class="summary-row">
+                            <span>Platform &amp; Roadside Fee</span>
+                            <strong id="summaryFee">₹{{ service_fee_inr }}</strong>
+                        </div>
+                        <div class="summary-row total">
+                            <span>Total Payable (₹ INR)</span>
+                            <span id="summaryTotal">₹0</span>
+                        </div>
+                    </div>
+
+                    <p style="font-size: 0.78rem; color: #64748b; margin: -6px 0 16px;">
+                        * Final amount includes 18% GST + ₹{{ service_fee_inr }} roadside assistance fee.
+                        Present original Driving Licence + Aadhaar/Passport at pickup.
+                    </p>
+
+                    <button type="submit" class="btn btn-primary btn-block btn-lg">Confirm Booking &rarr;</button>
+                </form>
+            </div>
+
+            <!-- Right: Vehicle Card + Unavailable Dates -->
+            <div>
+                <div class="vehicle-card">
+                    <div class="vehicle-img-wrap">
+                        <img src="{{ vehicle.image_url }}" alt="{{ vehicle.name }}"
+                             onerror="this.src='/static/images/car-sedan.jpg'">
+                        <span class="badge-type">{{ vehicle.vehicle_type }}</span>
+                        <span class="status-pill status-{{ vehicle.availability_status|lower }}">{{ vehicle.availability_status }}</span>
+                    </div>
+                    <div class="vehicle-body">
+                        <span class="vehicle-meta-top">{{ vehicle.brand }} &bull; {{ vehicle.year }}</span>
+                        <h3 class="vehicle-title">{{ vehicle.name }}</h3>
+                        <p class="vehicle-model">{{ vehicle.model }}</p>
+                        <div class="vehicle-specs-mini">
+                            <span><strong>{{ vehicle.fuel_type }}</strong>Fuel</span>
+                            <span><strong>{{ vehicle.transmission }}</strong>Gearbox</span>
+                            <span><strong>{{ vehicle.seats }} Seats</strong>Capacity</span>
+                        </div>
+                        <div class="price-tag">{{ vehicle.price_per_day | inr }}<small>/day</small></div>
+                        <div style="font-size: 0.8rem; color: #64748b; margin-top: 6px;">
+                            📍 {{ vehicle.hub_city }} — {{ vehicle.hub_address }}
+                        </div>
+                    </div>
+                </div>
+
+                {% if upcoming_bookings %}
+                <div class="content-card" style="margin-top: 20px;">
+                    <h4 style="margin-bottom: 8px; color: #dc2626;">⚠️ Unavailable Date Ranges</h4>
+                    <ul style="list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 0.88rem;">
+                        {% for b in upcoming_bookings %}
+                        <li style="padding: 6px 10px; background: var(--danger-bg); color: var(--danger); border-radius: 6px;">
+                            {{ b.pickup_date }} &rarr; {{ b.return_date }} ({{ b.status }})
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                <!-- GST Info Card -->
+                <div class="content-card" style="margin-top: 20px; font-size: 0.84rem;">
+                    <h4 style="margin-bottom: 8px;">💡 Pricing Breakdown Info</h4>
+                    <ul style="list-style: none; display: flex; flex-direction: column; gap: 6px; color: #475569;">
+                        <li>✅ 18% GST included in total</li>
+                        <li>✅ ₹{{ service_fee_inr }} 24×7 roadside assistance</li>
+                        <li>✅ No hidden charges</li>
+                        <li>✅ Free cancellation (24 hrs notice)</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts_extra %}
+<script>
+(function () {
+    const ratePerDay   = parseFloat(document.getElementById('dailyRateValue').dataset.rate) || 0;
+    const GST_RATE     = {{ gst_percent }} / 100;
+    const SERVICE_FEE  = {{ service_fee_inr }};
+    const pickupEl     = document.getElementById('pickup_date');
+    const returnEl     = document.getElementById('return_date');
+
+    // Set today's date as minimum
+    const today = new Date().toISOString().split('T')[0];
+    if (pickupEl) pickupEl.min = today;
+    if (returnEl) returnEl.min = today;
+
+    function formatINR(amount) {
+        if (amount === 0) return '₹0';
+        return '₹' + Math.round(amount).toLocaleString('en-IN');
+    }
+
+    function updateSummary() {
+        const p = pickupEl ? pickupEl.value : '';
+        const r = returnEl ? returnEl.value : '';
+        const errEl = document.getElementById('booking_date_error');
+
+        if (!p || !r) {
+            document.getElementById('summaryDays').textContent = '0 days';
+            document.getElementById('summaryBase').textContent = '₹0';
+            document.getElementById('summaryGST').textContent  = '₹0';
+            document.getElementById('summaryTotal').textContent = '₹0';
+            return;
+        }
+
+        const pickDate = new Date(p);
+        const retDate  = new Date(r);
+        const diffMs   = retDate - pickDate;
+
+        if (diffMs < 0) {
+            if (errEl) errEl.textContent = 'Return date must be on or after the pickup date.';
+            return;
+        }
+        if (errEl) errEl.textContent = '';
+
+        const days      = Math.floor(diffMs / 86400000) + 1;
+        const base      = Math.round(ratePerDay * days * 100) / 100;
+        const gst       = Math.round(base * GST_RATE * 100) / 100;
+        const fee       = SERVICE_FEE;
+        const total     = Math.round((base + gst + fee) * 100) / 100;
+
+        document.getElementById('summaryDays').textContent  = days + ' day' + (days !== 1 ? 's' : '');
+        document.getElementById('summaryBase').textContent  = formatINR(base);
+        document.getElementById('summaryGST').textContent   = formatINR(gst);
+        document.getElementById('summaryFee').textContent   = formatINR(fee);
+        document.getElementById('summaryTotal').textContent = formatINR(total);
+    }
+
+    if (pickupEl) pickupEl.addEventListener('change', updateSummary);
+    if (returnEl) returnEl.addEventListener('change', updateSummary);
+
+    // Auto-fill lat/lng when pickup hub is selected
+    const pickupLocationEl = document.getElementById('pickup_location');
+    if (pickupLocationEl) {
+        pickupLocationEl.addEventListener('change', function () {
+            const opt = this.options[this.selectedIndex];
+            const lat = opt.dataset.lat;
+            const lng = opt.dataset.lng;
+            if (lat) document.getElementById('pickup_lat').value = lat;
+            if (lng) document.getElementById('pickup_lng').value = lng;
+        });
+    }
+
+    // Trigger on page load if dates already filled (back after validation error)
+    updateSummary();
+})();
+</script>
+{% endblock %}

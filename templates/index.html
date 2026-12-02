@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+
+{% block title %}Ride On Rentals | Car & Bike Rentals in India (₹ INR){% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div class="container hero-grid">
+        <div>
+            <span class="hero-pill">24/7 Instant Booking &bull; Live GPS &bull; ₹ INR Billing</span>
+            <h1>Drive Smooth. Ride Free. <span>Explore India Your Way.</span></h1>
+            <p class="hero-subtitle">
+                From executive hybrid sedans and highway SUVs to Royal Enfield cruisers and electric scooters — Ride On Rentals gives you transparent ₹ INR rates, GST receipts, and live GPS route planning.
+            </p>
+            <div class="hero-cta">
+                <a href="{{ url_for('vehicles') }}" class="btn btn-primary btn-lg">Browse Fleet</a>
+                <a href="{{ url_for('live_map') }}" class="btn btn-outline-light btn-lg">Open Live GPS Map</a>
+            </div>
+            <div class="hero-stats">
+                <div class="stat-item">
+                    <strong>6+ Cities</strong>
+                    <span>Indian Rental Hubs</span>
+                </div>
+                <div class="stat-item">
+                    <strong>4.9 / 5</strong>
+                    <span>Customer Rating</span>
+                </div>
+                <div class="stat-item">
+                    <strong>₹750/day</strong>
+                    <span>Starting Rates</span>
+                </div>
+            </div>
+        </div>
+        <div class="hero-visual">
+            <div class="hero-image-card">
+                <img src="{{ url_for('static', filename='images/hero-banner.jpg') }}" alt="Ride On Rentals Sports Car and Motorcycle">
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Search Vehicles Bar -->
+<section class="search-bar-section">
+    <div class="container">
+        <div class="search-box">
+            <form action="{{ url_for('vehicles') }}" method="get" class="search-form-grid">
+                <div class="form-group">
+                    <label for="home_search">Search Car, Bike, or City</label>
+                    <input type="text" id="home_search" name="q" class="form-control" placeholder="e.g. Bengaluru, SUV, Cruiser, Ather...">
+                </div>
+                <div class="form-group">
+                    <label for="home_type">Vehicle Type</label>
+                    <select id="home_type" name="vehicle_type" class="form-control">
+                        <option value="">All Vehicles</option>
+                        <option value="Car">Cars Only</option>
+                        <option value="Bike">Bikes Only</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="home_max_price">Max Price / Day (₹)</label>
+                    <input type="number" id="home_max_price" name="max_price" class="form-control" min="200" placeholder="e.g. 3500">
+                </div>
+                <button type="submit" class="btn btn-primary">Search Vehicles</button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<!-- Featured Cars and Bikes -->
+<section class="section">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <span class="section-tag">Top Picks</span>
+                <h2 class="section-title">Featured Cars &amp; Bikes</h2>
+                <p class="section-desc">Hand-picked rides stationed across major Indian hubs with transparent ₹ INR pricing.</p>
+            </div>
+            <a href="{{ url_for('vehicles') }}" class="btn btn-outline">View All Vehicles &rarr;</a>
+        </div>
+
+        <div class="vehicles-grid">
+            {% for vehicle in featured_vehicles %}
+            <article class="vehicle-card reveal">
+                <div class="vehicle-img-wrap">
+                    <img src="{{ vehicle.image_url }}" alt="{{ vehicle.name }}">
+                    <span class="badge-type">{{ vehicle.vehicle_type }} &bull; {{ vehicle.hub_city }}</span>
+                    <span class="status-pill status-{{ vehicle.availability_status|lower }}">{{ vehicle.availability_status }}</span>
+                </div>
+                <div class="vehicle-body">
+                    <span class="vehicle-meta-top">{{ vehicle.brand }} &bull; {{ vehicle.year }} &bull; {{ vehicle.category }}</span>
+                    <h3 class="vehicle-title">{{ vehicle.name }}</h3>
+                    <p class="vehicle-model">{{ vehicle.model }}</p>
+                    <div class="vehicle-specs-mini">
+                        <span><strong>{{ vehicle.fuel_type }}</strong>Fuel</span>
+                        <span><strong>{{ vehicle.transmission }}</strong>Gearbox</span>
+                        <span><strong>{{ vehicle.seats }} Seats</strong>Capacity</span>
+                    </div>
+                    <div class="vehicle-footer">
+                        <div class="price-tag">{{ vehicle.price_per_day|inr }}<small>/day</small></div>
+                        <div class="card-actions">
+                            <a href="{{ url_for('vehicle_details', vehicle_id=vehicle.id) }}" class="btn btn-outline btn-sm">Details</a>
+                            {% if vehicle.availability_status != 'Maintenance' %}
+                                <a href="{{ url_for('book_vehicle', vehicle_id=vehicle.id) }}" class="btn btn-primary btn-sm">Book</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Why Choose Us -->
+<section class="section section-white">
+    <div class="container">
+        <div class="section-header centered">
+            <span class="section-tag">Why Choose Us</span>
+            <h2 class="section-title">Smart Mobility Built for India</h2>
+            <p class="section-desc">Live GPS hub tracking, clear INR + 18% GST invoices, and 24/7 AI ride assistance.</p>
+        </div>
+
+        <div class="features-grid">
+            <div class="feature-card reveal">
+                <div class="feature-icon">₹</div>
+                <h3>Transparent INR &amp; GST Billing</h3>
+                <p>See daily rates, 18% GST, and the ₹199 roadside fee upfront with instant printable receipts.</p>
+            </div>
+            <div class="feature-card reveal">
+                <div class="feature-icon">GPS</div>
+                <h3>Live Map &amp; Route Estimator</h3>
+                <p>Find nearby vehicles, pick custom pickup/drop-off points, and check route distance and travel time.</p>
+            </div>
+            <div class="feature-card reveal">
+                <div class="feature-icon">AI</div>
+                <h3>Gemini AI Ride Concierge</h3>
+                <p>Ask our floating RideAI assistant for vehicle suggestions, cost estimates, or booking status anytime.</p>
+            </div>
+            <div class="feature-card reveal">
+                <div class="feature-icon">04</div>
+                <h3>Overlap-Safe Reservations</h3>
+                <p>Date conflict checks prevent double-bookings so your reserved car or bike is guaranteed on arrival.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Customer Reviews -->
+<section class="section section-dark">
+    <div class="container">
+        <div class="section-header centered">
+            <span class="section-tag">Customer Reviews</span>
+            <h2 class="section-title">Trusted by Riders Across India</h2>
+        </div>
+
+        <div class="reviews-grid">
+            <div class="review-card reveal">
+                <div class="review-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+                <p class="review-text">"Picked up the Horizon Ridge SUV in Mumbai for a Lonavala weekend. The route map and GST receipt were super clean."</p>
+                <div class="review-author">
+                    <strong>Ananya Deshmukh</strong>
+                    <span>Mumbai &bull; Horizon Ridge SUV</span>
+                </div>
+            </div>
+            <div class="review-card reveal">
+                <div class="review-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+                <p class="review-text">"Rented the Ironclad Cruiser 350 from Bengaluru for ₹1,250/day. Transparent pricing and zero hidden charges."</p>
+                <div class="review-author">
+                    <strong>Karthik Reddy</strong>
+                    <span>Bengaluru &bull; Ironclad Cruiser 350</span>
+                </div>
+            </div>
+            <div class="review-card reveal">
+                <div class="review-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+                <p class="review-text">"Used the live GPS map to pick the closest Ather scooter hub in Hyderabad and booked in under two minutes."</p>
+                <div class="review-author">
+                    <strong>Riya Kapoor</strong>
+                    <span>Hyderabad &bull; VoltGlide City Scooter</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Quick Contact CTA -->
+<section class="section">
+    <div class="container">
+        <div class="content-card" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px; border-left: 5px solid var(--blue-primary);">
+            <div>
+                <span class="section-tag">Need Assistance?</span>
+                <h2 style="font-size: 1.6rem; margin-bottom: 6px;">Have Questions About Outstation or Corporate Rentals?</h2>
+                <p style="color: var(--slate-600);">Call us at <strong>+91 80 4568 9200</strong> or visit <strong>142 MG Road, Indiranagar, Bengaluru</strong>.</p>
+            </div>
+            <a href="{{ url_for('contact') }}" class="btn btn-primary btn-lg">Contact Us</a>
+        </div>
+    </div>
+</section>
+{% endblock %}
